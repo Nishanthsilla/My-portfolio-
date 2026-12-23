@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 import ProjectMedia from "../ProjectMedia";
 import CursorScope from "../CursorScope";
 import ProjectDrawer, { type DrawerMode } from "./ProjectDrawer";
 import ReadBadge from "./ReadBadge";
+import { JourneyContext, LEAVE_EVENT } from "./journeyContext";
 import { projects, type Project } from "@/lib/site/content";
 import type { TileSize } from "@/lib/site/home";
 import { categoryLabel } from "@/lib/site/routes";
@@ -80,8 +81,11 @@ export default function WorkScene() {
   const [shown, setShown] = useState<string | null>(null);
   const open = (p: Project, mode: DrawerMode) => setDrawer({ p, mode });
   const scene = useRef<HTMLElement>(null);
+  const journey = useContext(JourneyContext);
 
   const goDown = (id: string, push = true) => {
+    // line Work up with the screen first: a door can be clicked while the page is still moving, and a room holds it still
+    journey?.toScene("work");
     setShown(id);
     setRoom(id);
     if (push) history.pushState({ ...history.state, workRoom: id }, "", `?lens=${id}#work`);
@@ -98,7 +102,6 @@ export default function WorkScene() {
     let t = 0;
     if (lens && STATEMENTS.some((s) => s.id === lens)) {
       t = window.setTimeout(() => {
-        scene.current?.closest<HTMLElement>("[data-scene]")?.scrollIntoView({ block: "start", inline: "start" });
         goDown(lens, false);
       }, 900);
     }
@@ -107,8 +110,19 @@ export default function WorkScene() {
       if (id) goDown(id, false);
       else setRoom(null);
     };
+    // a menu link leads out of the room: close it, and drop it from the address
+    const onLeave = () => {
+      clearTimeout(t);
+      delete document.documentElement.dataset.workRoom; // now, not after the render: the journey is about to move
+      setRoom(null);
+      const url = new URL(location.href);
+      url.searchParams.delete("lens");
+      history.replaceState({ ...history.state, workRoom: undefined }, "", url.pathname + url.search + url.hash);
+    };
     addEventListener("popstate", onPop);
-    return () => { clearTimeout(t); removeEventListener("popstate", onPop); };
+    addEventListener(LEAVE_EVENT, onLeave);
+    return () => { clearTimeout(t); removeEventListener("popstate", onPop); removeEventListener(LEAVE_EVENT, onLeave); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, on arrival: goDown only uses refs and setters
   }, []);
 
   // while down in a room, the sideways journey holds still (Esc rises)
@@ -118,6 +132,7 @@ export default function WorkScene() {
     const desktop = scene.current?.closest<HTMLElement>("section[data-mode]")?.dataset.mode === "desktop";
     html.dataset.placing = "";
     html.dataset.workRoom = room;
+    if (desktop) journey?.toScene("work"); // the browser may have moved the page since the click (Back, a reload)
     const inGrid = (t: EventTarget | null) => {
       const g = (t as HTMLElement | null)?.closest?.("[data-room-scroll]") as HTMLElement | null;
       return !!g && g.scrollHeight > g.clientHeight + 1;
@@ -140,6 +155,7 @@ export default function WorkScene() {
       removeEventListener("wheel", wheel, { capture: true });
       removeEventListener("keydown", key);
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per room: `journey` only wraps a ref
   }, [room]);
 
   const st = STATEMENTS.find((s) => s.id === shown);

@@ -6,7 +6,7 @@ import { onIntroDone } from "@/lib/introState";
 import { SCENE_EVENT } from "../Header";
 import ScrollHint from "./ScrollHint";
 import GlyphEmbers from "./GlyphEmbers";
-import { JourneyContext, type BranchId } from "./journeyContext";
+import { JourneyContext, type BranchId, LEAVE_EVENT } from "./journeyContext";
 import { useHashLayer } from "./useHashLayer";
 import siteCss from "../site.module.css";
 import h from "./home.module.css";
@@ -151,6 +151,7 @@ export default function Journey({
       let rest: number | null = null; // the screen it last settled on,
       let restY = 0; // and the page's scroll there (the page has a short lead-in above the strip)
       let scrolled = false; // moved by wheel or keys since then (not by a resize, a link or the scrollbar)
+      let glide: number | null = null; // where a menu link or arrow key is taking it, until it's there or the visitor scrolls
       const settle = () => {
         idle = 0;
         // not while a button is held on the scrollbar, a note is being placed, or something is open over the page
@@ -158,18 +159,23 @@ export default function Journey({
         const at = Math.min(dist, Math.max(0, scrollY - top));
         const pts = points();
         const near = pts.reduce((best, x) => (Math.abs(x - at) < Math.abs(best - at) ? x : best), 0);
-        const to = scrolled && rest !== null ? heading(pts, rest, at, scrollY - restY) : near;
-        if (Math.abs(to - at) <= 2) { rest = to; restY = scrollY; scrolled = false; return; }
+        // a busy moment can stall a glide; finish it rather than settle part-way
+        const to = glide !== null ? Math.min(dist, glide) : scrolled && rest !== null ? heading(pts, rest, at, scrollY - restY) : near;
+        if (Math.abs(to - at) <= 2) { rest = to; restY = scrollY; scrolled = false; glide = null; return; }
         scrollTo({ top: top + to, behavior: "smooth" });
       };
-      const onIntent = () => { scrolled = true; };
-      const onDown = () => { held = true; };
+      const onIntent = () => { scrolled = true; glide = null; };
+      const onDown = () => { held = true; glide = null; };
       const onUp = () => { held = false; clearTimeout(idle); idle = window.setTimeout(settle, 160); };
       addEventListener("pointerdown", onDown, { passive: true });
       addEventListener("pointerup", onUp, { passive: true });
       addEventListener("wheel", onIntent, { passive: true });
       addEventListener("keydown", onIntent);
       const onScroll = () => {
+        // a room is open: Work stays put, whatever else moves the page (a restored position, the #work in the address)
+        if (html.dataset.workRoom !== undefined && rest !== null && Math.abs(scrollY - top - rest) > 1) {
+          scrollTo({ top: top + rest, behavior: "instant" as ScrollBehavior });
+        }
         target = Math.min(dist, Math.max(0, scrollY - top));
         kick();
         clearTimeout(idle);
@@ -178,17 +184,34 @@ export default function Journey({
       goRef.current = (i, smooth = true) => {
         const el = scenes()[i];
         if (!el) return;
-        scrollTo({ top: top + Math.min(dist, el.offsetLeft), behavior: smooth ? "smooth" : ("instant" as ScrollBehavior) });
+        const x = Math.min(dist, el.offsetLeft);
+        scrollTo({ top: top + x, behavior: smooth ? "smooth" : ("instant" as ScrollBehavior) });
+        glide = smooth ? x : null;
+        if (!smooth) { rest = x; restY = scrollY; scrolled = false; }
       };
+      // the strip only ever moves by its transform (the frame clips, it can't be scrolled), so when Tab
+      // reaches something off to the side, bring its screen into view
+      const onFocus = (e: FocusEvent) => {
+        const el = e.target as HTMLElement;
+        if (html.dataset.workRoom !== undefined || !tr.contains(el) || !el.matches(":focus-visible")) return;
+        const r = el.getBoundingClientRect(), f = fr.getBoundingClientRect();
+        if (r.left >= f.left && r.right <= f.right) return;
+        const x = r.left - f.left + current;
+        const to = points().filter((v) => v <= x + 2).pop() ?? 0;
+        scrollTo({ top: top + to, behavior: "smooth" });
+      };
+      addEventListener("focusin", onFocus);
 
       const ro = new ResizeObserver(() => {
         measure();
-        rest = null; // the screens moved: settle on the nearest, then carry on from there
+        rest = glide = null; // the screens moved: settle on the nearest, then carry on from there
+        if (html.dataset.workRoom !== undefined) goRef.current(SCENES.findIndex((s) => s.id === "work"), false);
         onScroll();
       });
       ro.observe(tr);
       ro.observe(fr);
       measure();
+      fr.scrollLeft = 0; // a #link may have scrolled it before this ran
       target = current = Math.min(dist, Math.max(0, scrollY - top));
       paint();
       addEventListener("scroll", onScroll, { passive: true });
@@ -208,6 +231,7 @@ export default function Journey({
       return () => {
         ro.disconnect();
         cancelAnimationFrame(raf);
+        removeEventListener("focusin", onFocus);
         removeEventListener("scroll", onScroll);
         removeEventListener("wheel", onWheel);
         removeEventListener("pointerdown", onDown);
@@ -337,6 +361,7 @@ export default function Journey({
       const i = target(a?.getAttribute("href") ?? null);
       if (i < 0) return;
       e.preventDefault();
+      dispatchEvent(new Event(LEAVE_EVENT));
       history.replaceState(history.state, "", location.pathname + location.search);
       go(i);
     };
@@ -406,7 +431,13 @@ export default function Journey({
 
   /* ---------- the folder sheet: opens below, scrolls down into it ---------- */
   const ctx = useMemo(
-    () => ({ openBranch: (id: BranchId, photo?: number) => open(photo ? `${BRANCH_HASH[id]}/${photo}` : BRANCH_HASH[id]) }),
+    () => ({
+      openBranch: (id: BranchId, photo?: number) => open(photo ? `${BRANCH_HASH[id]}/${photo}` : BRANCH_HASH[id]),
+      toScene: (id: string) => {
+        const i = SCENES.findIndex((s) => s.id === id);
+        if (i >= 0) goRef.current(i, false);
+      },
+    }),
     [open],
   );
   useEffect(() => {

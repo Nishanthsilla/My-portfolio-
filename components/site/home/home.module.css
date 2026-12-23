@@ -279,6 +279,8 @@
 }
 
 /* ---------- reduced motion: the scenes stack ---------- */
+/* clip, not hidden: the browser must not be able to scroll the frame on top of the strip's own transform */
+.journey[data-mode="desktop"] .journeyFrame { overflow: clip; }
 .journey[data-mode="stack"] .journeyFrame { position: static; height: auto; overflow: visible; }
 .journey[data-mode="stack"] .journeyTrack { flex-direction: column; width: auto; transform: none !important; }
 .journey[data-mode="stack"] .sceneIntro { flex-direction: column; height: auto; }
@@ -567,13 +569,15 @@ button.tileCta { font-family: inherit; cursor: pointer; }
 /* reduced motion (the scenes stacked): the doors wrap instead of squeezing into one row */
 .journey[data-mode="stack"] .doors { grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); }
 .journey[data-mode="stack"] .roomGrid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)) !important; grid-template-rows: none !important; grid-auto-rows: 340px; }
-.journey[data-mode="stack"] .roomGrid > * { grid-row: auto !important; }
+.journey[data-mode="stack"] .roomGrid > * { grid-row: auto !important; grid-column: auto !important; }
 .journey[data-mode="touch"] .door:hover { transform: none; }
 .journey[data-mode="touch"] .floorTitle { font-size: 30px; }
 .journey[data-mode="touch"] .roomHead { grid-template-columns: 1fr; gap: 14px; align-items: start; }
 .journey[data-mode="touch"] .backUp { justify-self: start; }
 .journey[data-mode="touch"] .roomGrid { grid-template-columns: 1fr !important; grid-template-rows: none !important; grid-auto-rows: 340px; }
-.journey[data-mode="touch"] .roomGrid > * { grid-row: auto !important; }
+.journey[data-mode="touch"] .roomGrid > * { grid-row: auto !important; grid-column: auto !important; }
+/* the shorter cards have no button above the cover and less text below, so the cover gets that room, centred */
+.journey[data-mode="touch"] .roomGrid .small :global(.cover-fit) { inset: 16px 0 25% 0; justify-content: center; }
 .journey[data-mode="touch"] .statementTitle { font-size: 30px; }
 .journey[data-mode="touch"] .allWork, .journey[data-mode="stack"] .allWork { display: block; scroll-margin-top: 16px; }
 .journey[data-mode="touch"] .allList { overflow: visible; }
