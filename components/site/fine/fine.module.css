@@ -68,3 +68,5 @@
   -webkit-font-smoothing: none; -moz-osx-font-smoothing: unset; font-smooth: never; image-rendering: pixelated;
 }
 .word { opacity: 0; }
+/* phones: above the music button */
+@media (max-width: 700px) { .subs { bottom: 62px; } }

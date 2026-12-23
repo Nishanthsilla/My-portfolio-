@@ -298,7 +298,7 @@ export default function DesignerChaosFooterAnimation({ className = "" }: { class
         <Sticky x={820} y={8} mx={650} my={-120} r={4} t={8.12} d={0.88} lines={["Let's discuss", "in another", "meeting."]} w={124} />
         <Sticky x={1000} y={30} mx={810} my={-104} r={8} t={8.24} d={0.76} lines={["Actually, can", "we go back", "to v1? 😅"]} w={124} />
         {/* the client calls (06–07): a ringing card */}
-        <g className={f.pos} style={{ "--x": 1150, "--y": 28, "--mx": 750, "--my": 4 } as V}>
+        <g className={f.pos} style={{ "--x": 1150, "--y": 28, "--mx": 750, "--my": -20 } as V}>
           <g className={`${f.tl} ${f.pop}`} style={{ "--t": 7.45, "--d": 1.45 } as V} data-sfx="call">
             <g className={`${f.lp} ${f.ring}`}>
               <rect x={4} y={5} width={204} height={56} rx={14} fill={INK} />
