@@ -22,9 +22,9 @@ type Cam = { z: number; x: number; y: number };
 export function camera(t: number): Cam {
   const cut = (z: number, x: number, y: number, from: number, push = 0.012): Cam => ({ z: z * (1 + push * (t - from)), x, y });
   if (t < 4.35) return cut(0.94, 720, 256, 0, 0.008);
-  if (t < 7) return cut(1.68, 742, 143, 4.35); // close, while he says he's fine
+  if (t < 7) return cut(1.52, 742, 160, 4.35); // close, while he says he's fine
   if (t < 9.9) return cut(0.94, 720, 256, 7, 0.01);
-  if (t < 11.1) return cut(1.9, 742, 131, 9.9, 0.02); // very close
+  if (t < 11.1) return cut(1.72, 742, 143, 9.9, 0.02); // very close
   return cut(0.98, 720, 254, 11.1, 0.006);
 }
 
@@ -150,17 +150,31 @@ function plant(pen: Pen, x: number, y: number, s: number, dead: number) {
 /* ---------- the desk ---------- */
 function desk(pen: Pen, t: number, mug: boolean) {
   for (const x of [806, 1000]) shape(pen, box(x, 168, 11, 62), { fill: C.woodD, w: 2.8, sharp: true, seed: x });
-  shape(pen, [[782, 164], [796, 151], [1020, 151], [1036, 164], [1034, 174], [784, 174]], { fill: C.wood, w: 3.3, seed: 90, sharp: true });
-  stroke(pen, [[785, 165], [900, 168], [1031, 165]], 1.9, 91);
-  // the laptop, seen from behind his shoulder: the screen faces us
-  shape(pen, [[866, 152], [872, 95], [872, 95], [962, 95], [962, 95], [968, 152]], { fill: C.lapD, w: 3, seed: 92 });
-  shape(pen, box(879, 101, 77, 45), { fill: "#f7f4ea", w: 1.8, sharp: true, seed: 93 });
-  shape(pen, box(887, 108, 26, 18), { fill: "#ff6a55", w: 1.6, sharp: true, seed: 94 });
-  shape(pen, box(918, 113, 18, 24), { fill: "#8fb0d8", w: 1.6, sharp: true, seed: 95 });
-  stroke(pen, [[888, 133], [910, 133]], 2, 96); stroke(pen, [[888, 139], [903, 139]], 2, 97);
-  shape(pen, [[858, 151], [976, 151], [984, 158], [850, 158]], { fill: C.lap, w: 2.6, sharp: true, seed: 98 });
-  shape(pen, box(992, 139, 34, 6), { fill: "#c4553c", w: 2, sharp: true, seed: 99 });
-  shape(pen, box(989, 145, 38, 7), { fill: "#5f7f58", w: 2, sharp: true, seed: 100 });
+  shape(pen, [[780, 168], [796, 150], [1022, 150], [1040, 168], [1038, 178], [782, 178]], { fill: C.wood, w: 3.3, seed: 90, sharp: true });
+  stroke(pen, [[781, 168], [900, 169], [1039, 168]], 2, 91);
+  // the laptop, open towards us: a thin lid with a dark bezel, a hinge, and a deck of keys with a trackpad
+  shape(pen, [[868, 146], [868, 84], [872, 80], [966, 80], [970, 84], [970, 146]], { fill: "#c3cacc", w: 3, seed: 92, sharp: true, wob: 0.5 });
+  shape(pen, box(872, 84, 94, 60), { fill: "#1f1c22", w: 0, sharp: true, seed: 93, wob: 0.4 });
+  shape(pen, box(876, 89, 86, 51), { fill: "#f7f4ea", w: 0, sharp: true, seed: 94, wob: 0.4 });
+  shape(pen, oval(919, 86.5, 1.2, 1.2, 6), { fill: "#8fa0a4", w: 0, seed: 95 });
+  // a design file: layers on the left, artboards, a cursor
+  shape(pen, box(876, 89, 86, 7), { fill: "#3a3640", w: 0, sharp: true, seed: 96, wob: 0.3 });
+  shape(pen, box(876, 96, 15, 44), { fill: "#dcd8cc", w: 0, sharp: true, seed: 97, wob: 0.3 });
+  for (const y of [102, 108, 114, 120]) stroke(pen, [[879, y], [887, y]], 1.6, y, 0.2, "#8a8478");
+  shape(pen, box(897, 101, 27, 20), { fill: "#ff6a55", w: 1.5, sharp: true, seed: 98, wob: 0.4 });
+  shape(pen, box(931, 101, 19, 32), { fill: "#8fb0d8", w: 1.5, sharp: true, seed: 99, wob: 0.4 });
+  stroke(pen, [[898, 127], [922, 127]], 1.9, 100, 0.3); stroke(pen, [[898, 133], [914, 133]], 1.9, 101, 0.3);
+  shape(pen, [[944, 121], [944, 121], [944, 133], [944, 133], [947, 130], [952, 130], [952, 130]], { fill: INK, w: 0, seed: 102, wob: 0.2 });
+  shape(pen, box(884, 145, 70, 4), { fill: "#5d676c", w: 1.8, sharp: true, seed: 103, wob: 0.3 });
+  shape(pen, [[862, 149], [976, 149], [992, 169], [846, 169]], { fill: "#d5dadb", w: 2.8, sharp: true, seed: 104, wob: 0.5 });
+  shape(pen, [[846, 169], [992, 169], [990, 173], [848, 173]], { fill: "#98a2a5", w: 2.4, sharp: true, seed: 105, wob: 0.4 });
+  for (let j = 0; j < 3; j++) { // the keys
+    const y = 151.5 + j * 3.7, l = 868 - j * 2.8, w = (102 + j * 5.6) / 11;
+    for (let i = 0; i < 11; i++) shape(pen, box(l + i * w + 0.7, y, w - 1.6, 2.7), { fill: "#2b2830", w: 0, sharp: true, seed: 106, wob: 0.2 });
+  }
+  shape(pen, [[901, 163.4], [937, 163.4], [939, 167.6], [899, 167.6]], { fill: "#bfc6c8", w: 1.3, sharp: true, seed: 107, wob: 0.2 });
+  shape(pen, box(1000, 141, 28, 6), { fill: "#c4553c", w: 2, sharp: true, seed: 99 });
+  shape(pen, box(997, 147, 33, 7), { fill: "#5f7f58", w: 2, sharp: true, seed: 100 });
   if (mug) cup(pen, 806, 137, 0, t);
 }
 function cup(pen: Pen, x: number, y: number, tilt: number, t: number) {
@@ -181,14 +195,15 @@ function cup(pen: Pen, x: number, y: number, tilt: number, t: number) {
 /* ---------- him ---------- */
 type Dog = { t: number; face: Face; look: P; sip: number; shades: boolean; soot: number; bones: boolean; bob: number; sweat: boolean };
 function dog(pen: Pen, d: Dog) {
-  const { ctx } = pen, fur = d.soot > 0.5 ? "#6b4a2c" : C.fur, cream = d.soot > 0.5 ? "#a58c6c" : C.cream, hood = C.hood;
+  const { ctx } = pen, fur = d.soot > 0.5 ? "#6b4a2c" : C.fur, cream = d.soot > 0.5 ? "#a58c6c" : C.cream, hood = d.soot > 0.5 ? "#1d1a1f" : C.hood, chair = d.bones ? "#4a3026" : C.chair; // the chair chars too
   // the chair
-  shape(pen, [[596, 112], [606, 103], [626, 106], [634, 196], [606, 198]], { fill: C.chair, w: 3.2, seed: 130 });
+  shape(pen, [[596, 112], [606, 103], [626, 106], [634, 196], [606, 198]], { fill: chair, w: 3.2, seed: 130 });
   stroke(pen, [[613, 108], [620, 194]], 2, 131);
-  for (const x of [614, 682]) shape(pen, box(x, 198, 9, 34), { fill: C.chair, w: 2.6, sharp: true, seed: 132 + x });
-  shape(pen, box(604, 190, 98, 13), { fill: C.chair, w: 3.2, sharp: true, seed: 134 });
+  for (const x of [614, 682]) shape(pen, box(x, 198, 9, 34), { fill: chair, w: 2.6, sharp: true, seed: 132 + x });
+  shape(pen, box(604, 190, 98, 13), { fill: chair, w: 3.2, sharp: true, seed: 134 });
+  if (d.bones) { skeleton(pen, d); return; }
   // legs: dangling off the seat
-  const leg = (x: number, s: number) => shape(pen, [[x - 34, 178], [x - 4, 174], [x + 12, 182], [x + 11, 208], [x + 24, 213], [x + 25, 221], [x - 2, 221], [x - 5, 196], [x - 34, 196]], { fill: d.bones ? C.bone : fur, w: 3, seed: s });
+  const leg = (x: number, s: number) => shape(pen, [[x - 34, 178], [x - 4, 174], [x + 12, 182], [x + 11, 208], [x + 24, 213], [x + 25, 221], [x - 2, 221], [x - 5, 196], [x - 34, 196]], { fill: fur, w: 3, seed: s });
   leg(716, 140); leg(700, 141);
   // the hoodie
   shape(pen, [[650, 118], [630, 134], [622, 168], [624, 196], [660, 200], [704, 196], [712, 166], [704, 134], [690, 118]], { fill: hood, w: 3.4, seed: 145 });
@@ -204,7 +219,7 @@ function dog(pen: Pen, d: Dog) {
   const hx = mx - 13, hy = my + 3;
   shape(pen, [[660, 140], [676, 132], [708, mix(150, 138, d.sip)], [hx - 14, hy - 8], [hx - 12, hy + 9], [704, mix(176, 160, d.sip)], [668, 168]], { fill: hood, w: 3.2, seed: 155 });
   shape(pen, [[hx - 17, hy - 9], [hx - 8, hy - 9], [hx - 8, hy + 10], [hx - 15, hy + 11]], { fill: C.hoodL, w: 2.4, seed: 156 });
-  shape(pen, [[hx - 9, hy - 7], [hx + 4, hy - 10], [hx + 13, hy - 5], [hx + 13, hy + 5], [hx + 3, hy + 9], [hx - 9, hy + 7]], { fill: d.bones ? C.bone : cream, w: 2.8, seed: 157 });
+  shape(pen, [[hx - 9, hy - 7], [hx + 4, hy - 10], [hx + 13, hy - 5], [hx + 13, hy + 5], [hx + 3, hy + 9], [hx - 9, hy + 7]], { fill: cream, w: 2.8, seed: 157 });
   stroke(pen, [[hx + 5, hy - 3], [hx + 13, hy - 2]], 1.8, 158); stroke(pen, [[hx + 5, hy + 3], [hx + 12, hy + 3]], 1.8, 159);
   ctx.globalAlpha = 1;
 }
@@ -214,7 +229,7 @@ function head(pen: Pen, d: Dog, fur: string, cream: string) {
   ctx.save();
   ctx.translate(676, 116); ctx.rotate(-0.16 * d.sip + 0.015 * Math.sin(d.t * 2.2)); ctx.translate(-676, -116 + d.bob);
   // the hood, bunched behind his neck
-  shape(pen, [[634, 96], [624, 112], [634, 128], [668, 134], [702, 130], [710, 118], [700, 108]], { fill: C.hoodL, w: 3.2, seed: 160 });
+  if (!d.bones) shape(pen, [[634, 96], [624, 112], [634, 128], [668, 134], [702, 130], [710, 118], [700, 108]], { fill: C.hoodL, w: 3.2, seed: 160 });
   if (d.bones) skull(pen, d);
   else {
     // the far ear folds over, the near one stands up
@@ -295,6 +310,60 @@ function skull(pen: Pen, d: Dog) {
   stroke(pen, [[664, 44], [670, 52], [666, 58]], 2, 222);
 }
 
+/** one bone: a shaft with two knuckles at each end */
+function bone(pen: Pen, a: P, b: P, w: number, seed: number) {
+  const L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, ux = (b[0] - a[0]) / L, uy = (b[1] - a[1]) / L;
+  const q = (u: number, v: number): P => [a[0] + ux * u - uy * v, a[1] + uy * u + ux * v];
+  shape(pen, [q(w, -w * 0.45), q(L - w, -w * 0.45), q(L - w * 0.3, -w * 1.05), q(L + w * 0.6, -w * 0.75), q(L + w * 0.25, 0), q(L + w * 0.6, w * 0.75), q(L - w * 0.3, w * 1.05), q(L - w, w * 0.45), q(w, w * 0.45), q(w * 0.3, w * 1.05), q(-w * 0.6, w * 0.75), q(-w * 0.25, 0), q(-w * 0.6, -w * 0.75), q(w * 0.3, -w * 1.05)], { fill: C.bone, w: 2.5, seed, wob: 0.4 });
+}
+/** all that's left of him: no fur, no hoodie, just bones in a burnt chair, mug in hand */
+function skeleton(pen: Pen, d: Dog) {
+  // what was the hoodie: ash on the seat and under the chair
+  shape(pen, [[626, 193], [640, 187], [662, 189], [684, 186], [700, 193], [664, 195]], { fill: "#2a2422", w: 2, seed: 260 });
+  shape(pen, [[628, 236], [648, 226], [672, 229], [696, 224], [722, 236], [676, 240]], { fill: "#2a2422", w: 2, seed: 261 });
+  // the far leg, then the near one
+  for (const [o, s] of [[12, 270], [0, 280]]) {
+    bone(pen, [668 + o, 187], [703 + o, 181], 5, s);
+    bone(pen, [705 + o, 185], [708 + o, 212], 4.6, s + 1);
+    shape(pen, [[701 + o, 213], [712 + o, 212], [728 + o, 216], [731 + o, 221], [702 + o, 221]], { fill: C.bone, w: 2.4, seed: s + 2 });
+    for (const x of [716, 722]) stroke(pen, [[x + o, 215], [x + o + 2, 220]], 1.5, s + x, 0.2);
+  }
+  // the spine, one knuckle at a time, curving down from the skull
+  const spine = (u: number): P => [668 - Math.sin(u * Math.PI) * 13 - u * 4, 116 + u * 66];
+  for (let i = 0; i <= 8; i++) { const [x, y] = spine(i / 8); shape(pen, oval(x, y, 6.4, 3.9, 8), { fill: C.bone, w: 2.2, seed: 290 + i, wob: 0.4 }); }
+  // the pelvis
+  shape(pen, [[646, 178], [660, 183], [678, 177], [688, 182], [682, 194], [664, 197], [648, 191]], { fill: C.bone, w: 2.6, seed: 300 });
+  shape(pen, oval(667, 188, 4, 3, 7), { fill: INK, w: 0, seed: 301 });
+  // ribs: open hoops off the spine, with the fire showing through
+  for (let i = 0; i < 5; i++) {
+    const [x, y] = spine(0.2 + i * 0.125), r = [34, 41, 43, 39, 30][i];
+    const hoop: P[] = [[x + 2, y], [x + r * 0.45, y - 5], [x + r * 0.95, y + 1], [x + r, y + 7], [x + r * 0.7, y + 9]];
+    stroke(pen, hoop, 7.4, 310 + i, 0.4);
+    stroke(pen, hoop, 3.9, 310 + i, 0.4, C.bone);
+  }
+  stroke(pen, [[694, 128], [698, 146], [692, 162]], 7, 320, 0.4); stroke(pen, [[694, 129], [698, 146], [692, 161]], 3.6, 320, 0.4, C.bone);
+  head(pen, d, C.bone, C.bone);
+  // shoulder, arm and fingers, still round the mug
+  bone(pen, [672, 134], [716, 160], 5, 330);
+  bone(pen, [720, 160], [782, 143], 4.4, 331);
+  for (let i = 0; i < 4; i++) { const y = 133 + i * 4.4, f: P[] = [[785, 141], [794, y - 0.5], [805, y]]; stroke(pen, f, 5.4, 340 + i, 0.3); stroke(pen, f, 2.6, 340 + i, 0.3, C.bone); }
+}
+
+/** he's on fire: a blaze standing up behind him, and a few tongues on his back, sleeve and legs */
+function ablaze(pen: Pen, a: number, k: number, front: boolean) {
+  if (a <= 0) return;
+  const spots = front
+    ? [[634, 134, 46], [650, 196, 62], [690, 192, 50], [728, 162, 38], [768, 152, 30], [716, 218, 34]]
+    : [[628, 190, 150], [646, 120, 128], [672, 70, 96], [704, 64, 88], [736, 150, 96], [612, 210, 96]];
+  spots.forEach(([x, y, size], i) => {
+    const h = size * a * (0.9 + 0.3 * noise(k * 0.9 + i * 2.3, 350)), w = h * (front ? 0.36 : 0.3), l = h * (0.12 + 0.14 * noise(k * 0.6 + i, 360));
+    const q = (u: number, v: number): P => [x + u * w + l * v * v, y - v * h];
+    const V = (u: number, v: number) => [q(u, v), q(u, v)];
+    shape(pen, [...V(-1, 0), q(-1.05, 0.25), ...V(-0.95, 0.52), q(-0.55, 0.4), q(-0.4, 0.7), ...V(0.1, 1), q(0.3, 0.68), ...V(0.42, 0.46), q(0.62, 0.56), ...V(0.95, 0.72), q(1.02, 0.3), ...V(0.9, 0)], { fill: C.rim, w: 2.4, seed: 370 + i, color: BROWN });
+    shape(pen, [...V(-0.72, 0), q(-0.72, 0.18), ...V(-0.68, 0.3), q(-0.36, 0.3), q(-0.18, 0.5), ...V(0.06, 0.76), q(0.12, 0.5), ...V(0.4, 0.28), q(0.6, 0.36), ...V(0.74, 0.46), q(0.76, 0.2), ...V(0.64, 0)], { fill: C.fire, w: 0, seed: 380 + i });
+  });
+}
+
 /** the puff of smoke he goes up in */
 function puff(pen: Pen, p: number, k: number) {
   if (p <= 0 || p >= 1) return;
@@ -340,11 +409,13 @@ export function drawScene(pen: Omit<Pen, "ink">, v: View, t: number, face: Face,
   smoke(ink, s, s.y + (ramp(t, 2.4, 6) * 0.17 + ramp(t, 7, 11.4) * 0.09) * Math.min(s.h, 260), live, k);
   desk(ink, t, sipAt(t) <= 0.02);
   const bones = t > 11.62;
+  if (!bones) ablaze(ink, ramp(t, 10.5, 11.2), k, false);
   dog(ink, {
     t: live, face, sip: sipAt(t), shades: t > 9.9, soot: ramp(t, 10.9, 11.4), bones, sweat: t > 4.95 && t < 5.5 || (t > 8 && t < 9.3),
     look: t < 1.5 ? [0.5, 0.2] : t < 3 ? [1, -0.5] : t < 4.4 ? [0.9, 0.3] : t < 5.5 ? [0, 0] : t < 7.6 ? [0.35, 0] : [0.7, -0.6],
     bob: Math.round(Math.sin(live * 2.4) * 2) * 0.5,
   });
+  if (!bones) ablaze(ink, ramp(t, 10.55, 11.25), k, true);
   puff(ink, (t - 11.35) / 1.15, k);
   papers(ink, live);
   flames(ink, edge0, edge1, 268, (x) => far(x) * (ramp(t, 3, 7) * 100 + ramp(t, 7.2, 11.2) * 95) + ramp(t, 8, 11.2) * 44, 104, 401, k, 14, 3.1);

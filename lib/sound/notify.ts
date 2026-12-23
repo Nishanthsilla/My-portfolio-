@@ -190,7 +190,7 @@ function loadBgm(): Promise<AudioBuffer | null> {
 
 /* ---------------- the fire: a crackle that builds with the flames, then the crumble into ash ---------------- */
 let noiseBuf: AudioBuffer | null = null;
-function noise(c: AudioContext) {
+function noise(c: BaseAudioContext) {
   if (noiseBuf) return noiseBuf;
   const b = c.createBuffer(1, c.sampleRate * 2, c.sampleRate);
   const d = b.getChannelData(0);
@@ -224,7 +224,7 @@ export function fireSound(): { stop: () => void } {
   lp.type = "lowpass";
   curveTo(lp.frequency, t0, [[0, 300], [6, 600], [10.3, 1400], [12, 700], [16, 400]]);
   const rg = c.createGain();
-  curveTo(rg.gain, t0, [[0, 0], [1.5, 0], [3, 0.025], [6, 0.05], [9, 0.1], [10.3, 0.17], [11.5, 0.16], [12.2, 0.07], [15, 0.035], [17, 0]]);
+  curveTo(rg.gain, t0, [[0, 0], [1.5, 0], [3, 0.025], [6, 0.05], [9, 0.1], [10.3, 0.17], [11.5, 0.24], [12.2, 0.14], [15, 0.035], [17, 0]]);
   roar.connect(lp).connect(rg).connect(out);
   roar.start(t0);
   roar.stop(t0 + 17.2);
@@ -299,8 +299,77 @@ export function fireSound(): { stop: () => void } {
 }
 
 /**
+ * He burns: from 10.5 s the fire catches and swells on him, at 11.4 it goes up with a whoomp and a
+ * long sizzle, and once he's done talking (12.3) the bones settle with a dry rattle.
+ * `zero` is the context time of the cartoon's 0 s; anything before `from` seconds is skipped.
+ */
+export function burnSound(c: BaseAudioContext, to: AudioNode, zero: number, from = 0): AudioScheduledSourceNode[] {
+  const nodes: AudioScheduledSourceNode[] = [];
+  const out = c.createGain();
+  out.gain.value = 0.5; // room for the voice on top
+  out.connect(to);
+  /** filtered noise: volume and filter frequency as [seconds, value] keys */
+  const hiss = (type: BiquadFilterType, q: number, vol: [number, number][], freq: [number, number][]) => {
+    const a = vol[0][0], b = vol[vol.length - 1][0];
+    if (a < from) return;
+    const src = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+    src.buffer = noise(c);
+    src.loop = true;
+    f.type = type;
+    f.Q.value = q;
+    vol.forEach(([t, v], i) => (i ? g.gain.exponentialRampToValueAtTime(Math.max(v, 0.0001), zero + t) : g.gain.setValueAtTime(Math.max(v, 0.0001), zero + t)));
+    freq.forEach(([t, v], i) => (i ? f.frequency.exponentialRampToValueAtTime(v, zero + t) : f.frequency.setValueAtTime(v, zero + t)));
+    src.connect(f).connect(g).connect(out);
+    src.start(zero + a, a % 1);
+    src.stop(zero + b + 0.02);
+    nodes.push(src);
+  };
+  // the fire catches and roars up
+  hiss("bandpass", 0.7, [[10.5, 0], [10.7, 0.3], [11.3, 0.9], [11.42, 0.95], [11.8, 0.6], [12.5, 0.25], [13.2, 0]], [[10.5, 320], [11.4, 1100], [12.2, 420]]);
+  // whoomp: a gust that shuts down fast
+  hiss("lowpass", 0.8, [[11.34, 0], [11.42, 0.8], [11.6, 0.5], [12.2, 0]], [[11.34, 5200], [11.7, 700], [12.2, 180]]);
+  // the sizzle of what's left
+  hiss("highpass", 0.6, [[11.4, 0], [11.5, 0.16], [12.2, 0.07], [13, 0]], [[11.4, 4200], [13, 6800]]);
+  if (from < 11.38) {
+    const o = c.createOscillator(), g = c.createGain(), t = zero + 11.38;
+    o.frequency.setValueAtTime(120, t);
+    o.frequency.exponentialRampToValueAtTime(38, t + 0.55);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.6, t + 0.03);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.7);
+    o.connect(g).connect(out);
+    o.start(t);
+    o.stop(t + 0.75);
+    nodes.push(o);
+  }
+  // crackles, thickest as he goes up
+  for (let i = 0; i < 46; i++) {
+    const t = 10.6 + 2.2 * ((i + Math.random()) / 46), v = (t > 11 && t < 12 ? 0.55 : 0.28) * (0.4 + Math.random() * 0.6);
+    hiss("bandpass", 3, [[t, 0], [t + 0.003, v], [t + 0.012 + Math.random() * 0.025, 0]], [[t, 1400 + Math.random() * 3200]]);
+  }
+  // the bones settle: a dry, hollow rattle
+  [12.3, 12.38, 12.44, 12.53, 12.58, 12.7, 12.86].forEach((at, i) => {
+    if (at < from) return;
+    const t = zero + at, base = [980, 1240, 860, 1420, 1100, 760, 620][i];
+    for (const [m, v] of [[1, 0.6], [2.7, 0.25]]) {
+      const o = c.createOscillator(), g = c.createGain();
+      o.type = "triangle";
+      o.frequency.value = base * m;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(v, t + 0.002);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.055);
+      o.connect(g).connect(out);
+      o.start(t);
+      o.stop(t + 0.07);
+      nodes.push(o);
+    }
+  });
+  return nodes;
+}
+
+/**
  * The footer cartoon's soundtrack (/audio/sfx/fine-bgm.mp3: music, fire and the voice the dog
- * lip-syncs to) plus the whoosh into ash. `at()` says where the cartoon is (seconds, or null when
+ * lip-syncs to) plus him catching fire and burning down to bones. `at()` says where the cartoon is (seconds, or null when
  * it isn't playing), so the sound always starts in step with the picture:
  *  - if the file is still loading, it starts as soon as it arrives, at the cartoon's current point;
  *  - browsers keep sound off until the first click / tap / key, so until then it waits and joins in
@@ -325,23 +394,7 @@ export function fineSoundtrack(at: () => number | null): { stop: () => void } {
     src.connect(out);
     src.start(t0, Math.max(0, off));
     nodes.push(src);
-    // the whoosh into ash, as the puff of smoke goes up
-    const ash = t0 + (11.45 - off);
-    if (ash > t0) {
-      const wh = c.createBufferSource();
-      wh.buffer = noise(c);
-      const wf = c.createBiquadFilter();
-      wf.type = "lowpass";
-      wf.frequency.setValueAtTime(5000, ash);
-      wf.frequency.exponentialRampToValueAtTime(250, ash + 1.1);
-      const wg = c.createGain();
-      wg.gain.setValueAtTime(0.0001, ash);
-      wg.gain.exponentialRampToValueAtTime(0.22, ash + 0.12);
-      wg.gain.exponentialRampToValueAtTime(0.0001, ash + 1.2);
-      wh.connect(wf).connect(wg).connect(out);
-      wh.start(ash, 0, 1.3);
-      nodes.push(wh);
-    }
+    nodes.push(...burnSound(c, out, t0 - off, off));
   };
   const onState = () => tryStart();
   c.addEventListener("statechange", onState);
