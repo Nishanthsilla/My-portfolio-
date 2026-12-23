@@ -20,22 +20,32 @@ export const window01 = (t: number, a: number, b: number, c: number, d: number) 
 /**
  * A looping clock for one scene. It only runs while the scene is on screen and
  * the tab is visible; with reduced motion it rests on a single representative
- * frame (`still`).
+ * frame (`still`). Inside a stack of covers (`data-cover`) only the one on show (`data-on`) runs, and
+ * it starts from its first frame each time it comes up. `smooth` updates on every screen refresh.
  */
-export function useLoop(duration: number, still: number) {
+export function useLoop(duration: number, still: number, smooth = false) {
   const ref = useRef<HTMLDivElement>(null);
   const [t, setT] = useState(still);
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    let raf = 0, start = 0, visible = false, offset = 0, last = 0;
+    let raf = 0, start = 0, visible = false, running = false, offset = 0, last = 0;
+    const cover = el.closest<HTMLElement>("[data-cover]");
+    const sync = () => {
+      const run = visible && (!cover || cover.dataset.on !== undefined);
+      if (run === running) return;
+      running = run;
+      cancelAnimationFrame(raf);
+      start = 0;
+      if (run) raf = requestAnimationFrame(tick);
+    };
     const tick = (now: number) => {
       if (!start) start = now - offset * 1000;
       const v = ((now - start) / 1000) % duration;
       // ~30 updates/s is plenty for UI-state animation and keeps React work low
       // ~30 updates/s; none while the homepage is sliding between pages (keeps the slide smooth)
-      if (now - last > 30 && !("paging" in document.documentElement.dataset)) {
+      if (now - last > (smooth ? 10 : 30) && !("paging" in document.documentElement.dataset)) {
         last = now;
         setT(v);
       }
@@ -43,22 +53,21 @@ export function useLoop(duration: number, still: number) {
       raf = requestAnimationFrame(tick);
     };
     const io = new IntersectionObserver((es) => {
-      const on = es.some((e) => e.isIntersecting);
-      if (on && !visible) {
-        visible = true;
-        start = 0;
-        raf = requestAnimationFrame(tick);
-      } else if (!on && visible) {
-        visible = false;
-        cancelAnimationFrame(raf);
-      }
+      visible = es[es.length - 1].isIntersecting;
+      sync();
     }, { threshold: 0.15 });
     io.observe(el);
+    const mo = new MutationObserver(() => {
+      if (cover!.dataset.on !== undefined) offset = 0;
+      sync();
+    });
+    if (cover) mo.observe(cover, { attributes: true, attributeFilter: ["data-on"] });
     return () => {
       io.disconnect();
+      mo.disconnect();
       cancelAnimationFrame(raf);
     };
-  }, [duration]);
+  }, [duration, smooth]);
   return { ref, t };
 }
 

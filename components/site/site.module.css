@@ -230,6 +230,8 @@
 .featuredMedia { display: block; border-radius: var(--radius); }
 .featuredFrame { aspect-ratio: 16 / 9; background: #efece6; }
 .featuredFrame > div { padding: 3%; }
+/* a project page's picture has no title over it, so the cover gets the whole frame */
+.featuredFrame :global(.cover-fit) { inset: 5% 0; }
 .featuredBody { display: grid; gap: var(--s1); align-content: center; }
 .featuredTitle { display: inline-flex; align-items: baseline; gap: 10px; font-size: clamp(32px, 3.6vw, 48px); line-height: 1.05; letter-spacing: -0.03em; font-weight: 560; width: max-content; }
 .featuredTitle:hover .arrow { color: var(--accent); transform: translateX(4px); }

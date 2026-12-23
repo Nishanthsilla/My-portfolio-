@@ -577,7 +577,7 @@ button.tileCta { font-family: inherit; cursor: pointer; }
 .journey[data-mode="touch"] .roomGrid { grid-template-columns: 1fr !important; grid-template-rows: none !important; grid-auto-rows: 340px; }
 .journey[data-mode="touch"] .roomGrid > * { grid-row: auto !important; grid-column: auto !important; }
 /* the shorter cards have no button above the cover and less text below, so the cover gets that room, centred */
-.journey[data-mode="touch"] .roomGrid .small :global(.cover-fit) { inset: 16px 0 25% 0; justify-content: center; }
+.journey[data-mode="touch"] .roomGrid .small :global(.cover-fit) { inset: 16px 0 25% 0; }
 .journey[data-mode="touch"] .statementTitle { font-size: 30px; }
 .journey[data-mode="touch"] .allWork, .journey[data-mode="stack"] .allWork { display: block; scroll-margin-top: 16px; }
 .journey[data-mode="touch"] .allList { overflow: visible; }

@@ -7,6 +7,7 @@ import { bento, type TileSize } from "@/lib/site/home";
 import { caseStudyHref, categoryHref, categoryLabel, overviewHref } from "@/lib/site/routes";
 import h from "./home.module.css";
 import Button from "@/components/site/ui/Button";
+import { COVER_TONE } from "@/lib/site/coverTones";
 
 /** Rich colour fields behind each project (in turn), so the covers read like product shots on a backdrop. */
 const TONES = [
@@ -106,7 +107,7 @@ function Tile({ p, size, tone }: { p: Project; size: TileSize; tone: number }) {
     </>
   );
   const cls = `${h.tile} ${large ? h.large : h.small}`;
-  const style = { ["--tone" as string]: (p.slug === "salespulze-heat-map" ? "radial-gradient(120% 90% at 50% 30%, #6B1E3E 0%, #3A0F22 55%, #1C0711 100%)" : undefined) ?? TONES[tone % TONES.length] };
+  const style = { ["--tone" as string]: COVER_TONE[p.slug] ?? TONES[tone % TONES.length] };
   if (p.external)
     return (
       <a

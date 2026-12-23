@@ -4,13 +4,9 @@ import { useEffect, useRef, useState } from "react";
 import {
   ABTestVisual, AnalyticsVisual, DesignSystemVisual, LearningVisual, OrchestrationVisual, SalesVisual,
 } from "@/components/portfolio/visuals/Visuals";
-import type { Project, VisualId } from "@/lib/site/content";
-import { CoverScene } from "./selfready/Scenes";
-import FieldOpsMini from "./fieldops/Mini";
-import AgentPush from "./ambient/AgentPush";
-import LearnLoop from "./covers/LearnLoop";
-import TargetRewards from "./covers/TargetRewards";
-import PortfolioCover from "./portfolioCover/PortfolioCover";
+import type { Project, SceneId, VisualId } from "@/lib/site/content";
+import { OneButton, OneCell, OneCurve, OneDecision, OneDoor, OneHandoff, OneLesson, OneShelf, OneTarget } from "./covers/Minimal";
+import { COVER_TONE } from "@/lib/site/coverTones";
 import s from "./site.module.css";
 
 const VISUALS: Record<VisualId, () => React.JSX.Element> = {
@@ -21,6 +17,23 @@ const VISUALS: Record<VisualId, () => React.JSX.Element> = {
   "ab-test": ABTestVisual,
   analytics: AnalyticsVisual,
 };
+
+/** the animated covers: one object and one movement each */
+const SCENES: Record<SceneId, () => React.JSX.Element> = {
+  "self-ready": OneShelf,
+  "field-ops": OneCell,
+  ambient: OneHandoff,
+  portfolio: OneDoor,
+  "learn-loop": OneLesson,
+  targets: OneTarget,
+  "agent-run": OneDecision,
+  "motion-board": OneCurve,
+  "token-ripple": OneButton,
+};
+function SceneCover({ id }: { id: SceneId }) {
+  const S = SCENES[id];
+  return <div className="cover-fit"><S /></div>;
+}
 
 /** Scales a fixed-width coded mini-UI to fit its frame (no layout shift: the frame has a fixed ratio). */
 function FitVisual({ id, fill = 0.82 }: { id: VisualId; fill?: number }) {
@@ -52,7 +65,7 @@ function FitVisual({ id, fill = 0.82 }: { id: VisualId; fill?: number }) {
 export default function ProjectMedia({ project, className = "", fill, eager = false }: { project: Project; className?: string; fill?: number; eager?: boolean }) {
   const p = project.preview;
   return (
-    <div className={`${s.media} ${className}`} style={p.kind === "image" && p.bg ? { background: p.bg } : undefined}>
+    <div className={`${s.media} ${className}`} style={p.kind === "image" && p.bg ? { background: p.bg } : p.kind === "scene" ? { background: COVER_TONE[project.slug] } : undefined}>
       <div className={s.mediaInner}>
         {p.kind === "placeholder" ? (
           <div className={s.coverSlot} role="img" aria-label={`Placeholder: ${p.need}`}>
@@ -60,7 +73,7 @@ export default function ProjectMedia({ project, className = "", fill, eager = fa
             <b>ADD IMAGE HERE — {p.need}</b>
           </div>
         ) : p.kind === "scene" ? (
-          p.id === "field-ops" ? <FieldOpsMini /> : p.id === "portfolio" ? <PortfolioCover /> : p.id === "ambient" ? <div className="cover-fit"><AgentPush /></div> : p.id === "learn-loop" ? <div className="cover-fit"><LearnLoop /></div> : p.id === "targets" ? <div className="cover-fit"><TargetRewards /></div> : <div className="cover-fit"><CoverScene /></div>
+          <SceneCover id={p.id} />
         ) : p.kind === "visual" ? (
           <FitVisual id={p.id} fill={fill} />
         ) : p.fit === "window" ? (

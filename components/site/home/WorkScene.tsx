@@ -9,6 +9,7 @@ import { JourneyContext, LEAVE_EVENT } from "./journeyContext";
 import { projects, type Project } from "@/lib/site/content";
 import type { TileSize } from "@/lib/site/home";
 import { categoryLabel } from "@/lib/site/routes";
+import { COVER_TONE } from "@/lib/site/coverTones";
 import h from "./home.module.css";
 import Button from "@/components/site/ui/Button";
 
@@ -22,13 +23,6 @@ const TONES = [
   "linear-gradient(180deg, #EECBB4 0%, #D59A80 100%)", // peach
   "linear-gradient(170deg, #ABA0E0 0%, #6A5DAE 100%)", // violet
 ];
-/** a project that needs its own backdrop (it sets off its cover) */
-const TONE_FOR: Record<string, string> = {
-  // muted plum: the Critical red box still glows on it
-  "salespulze-heat-map": "radial-gradient(120% 90% at 50% 30%, #7A4058 0%, #5A2E42 55%, #43222F 100%)",
-  // the platform's own violet, softened
-  "ambient-ai": "linear-gradient(170deg, #ABA0E0 0%, #6A5DAE 100%)",
-};
 /**
  * The work, told as four things Nishanth can do — each a statement with the projects that prove
  * it — then a compact list of everything. (Superkalam is hidden for now.)
@@ -63,7 +57,7 @@ const HIDDEN = ["superkalam"];
 const bySlug = (s: string) => projects.find((p) => p.slug === s);
 const ALL: Project[] = projects.filter((p) => !HIDDEN.includes(p.slug));
 /** each project keeps one backdrop everywhere (the peek cards and its tile) */
-const toneOf = (p: Project) => TONE_FOR[p.slug] ?? TONES[Math.max(0, ALL.indexOf(p)) % TONES.length];
+const toneOf = (p: Project) => COVER_TONE[p.slug] ?? TONES[Math.max(0, ALL.indexOf(p)) % TONES.length];
 const roomProjects = (id: string) => (STATEMENTS.find((s) => s.id === id)?.slugs ?? []).map(bySlug).filter((p): p is Project => !!p);
 /** in a room the first project leads (large) once there are three or more; two or four share the space */
 const roomSize = (n: number, i: number): TileSize => (n === 1 || n === 2 || (n === 3 && i === 0) || (n >= 5 && i < 2) ? "large" : "small");
@@ -368,7 +362,7 @@ function RoomIndex({ n, title, line, list, back, open }: { n: number; title: str
       </div>
       <div className={h.indexPreview}>
         {list.map((p, i) => (
-          <div key={p.slug} className={h.indexCover} data-on={on === i ? "" : undefined} style={{ ["--tone" as string]: toneOf(p) }} aria-hidden={on === i ? undefined : true}>
+          <div key={p.slug} className={h.indexCover} data-cover="" data-on={on === i ? "" : undefined} style={{ ["--tone" as string]: toneOf(p) }} aria-hidden={on === i ? undefined : true}>
             <ProjectMedia project={p} className={h.indexMedia} fill={0.86} />
           </div>
         ))}

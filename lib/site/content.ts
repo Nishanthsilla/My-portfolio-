@@ -17,6 +17,8 @@ export const categories: { id: CategoryId; label: string }[] = [
 ];
 
 /** Coded mini-UIs from the current portfolio, used as project previews until real screenshots exist. */
+/** animated product covers (components/site/covers and friends) */
+export type SceneId = "self-ready" | "field-ops" | "ambient" | "portfolio" | "learn-loop" | "targets" | "agent-run" | "motion-board" | "token-ripple";
 export type VisualId = "sales" | "orchestration" | "design-system" | "learning" | "ab-test" | "analytics";
 
 export type Project = {
@@ -37,7 +39,7 @@ export type Project = {
     | { kind: "visual"; id: VisualId }
     | { kind: "image"; src: string; alt: string; fit?: "cover" | "contain" | "window"; bg?: string }
     /** an animated product-UI cover (Self-Ready) */
-    | { kind: "scene"; id: "self-ready" | "field-ops" | "ambient" | "portfolio" | "learn-loop" | "targets" }
+    | { kind: "scene"; id: SceneId }
     /** no visual yet: a designed "ADD IMAGE HERE" cover */
     | { kind: "placeholder"; need: string };
   /** facts that still need Nishanth's confirmation, shown with a marker */
@@ -102,7 +104,7 @@ export const projects: Project[] = [
       "Designed multi-agent orchestration (MAO) interfaces, defining how users set intent, observe agent activity, and intervene when needed. Designed intervention points, confidence indicators, and approval workflows to help users understand and control AI actions",
       "Designed agent orchestration workflows that allowed users to assign tasks, monitor execution status, and intervene when human input was required",
     ],
-    preview: { kind: "visual", id: "orchestration" },
+    preview: { kind: "scene", id: "agent-run" },
     source: "site",
   },
   {
@@ -215,7 +217,7 @@ export const projects: Project[] = [
       "Defined animation and motion design guidelines from scratch, collaborating with motion designers to bring micro-interactions and transitions to life across the product.",
       "Partnered with engineering through design reviews to ensure high-quality, seamless implementation of product features from ideation all the way to delivery.",
     ],
-    preview: { kind: "visual", id: "analytics" },
+    preview: { kind: "scene", id: "motion-board" },
     source: "site",
   },
   {
@@ -261,7 +263,7 @@ export const projects: Project[] = [
     contribution: [
       "Established a scalable design system and component library for the Covasant product suite, accelerating design-to-dev handoff and ensuring consistency across the platform.",
     ],
-    preview: { kind: "visual", id: "design-system" },
+    preview: { kind: "scene", id: "token-ripple" },
     source: "site",
   },
   {
