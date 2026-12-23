@@ -165,12 +165,14 @@ export default function Journey({
         scrollTo({ top: top + to, behavior: "smooth" });
       };
       const onIntent = () => { scrolled = true; glide = null; };
+      // only the keys that scroll: Escape closing a room isn't a scroll
+      const onKeys = (e: KeyboardEvent) => { if (["ArrowDown", "ArrowUp", "PageDown", "PageUp", " ", "Home", "End"].includes(e.key)) onIntent(); };
       const onDown = () => { held = true; glide = null; };
       const onUp = () => { held = false; clearTimeout(idle); idle = window.setTimeout(settle, 160); };
       addEventListener("pointerdown", onDown, { passive: true });
       addEventListener("pointerup", onUp, { passive: true });
       addEventListener("wheel", onIntent, { passive: true });
-      addEventListener("keydown", onIntent);
+      addEventListener("keydown", onKeys);
       const onScroll = () => {
         // a room is open: Work stays put, whatever else moves the page (a restored position, the #work in the address)
         if (html.dataset.workRoom !== undefined && rest !== null && Math.abs(scrollY - top - rest) > 1) {
@@ -237,7 +239,7 @@ export default function Journey({
         removeEventListener("pointerdown", onDown);
         removeEventListener("pointerup", onUp);
         removeEventListener("wheel", onIntent);
-        removeEventListener("keydown", onIntent);
+        removeEventListener("keydown", onKeys);
         clearTimeout(idle);
         html.style.overscrollBehaviorX = prevOver;
         delete html.dataset.paging;
