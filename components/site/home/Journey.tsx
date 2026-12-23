@@ -81,7 +81,7 @@ export default function Journey({
     if (mode === "desktop") {
       /* The page moves sideways as far as the visitor scrolls (wheel, trackpad, keys, scrollbar),
        * with a light smoothing. When the scrolling stops part-way between screens, it settles on
-       * the nearest whole screen (each intro screen, Work and the end of its list, Beyond, the Wall,
+       * a whole screen, the way the visitor was heading (each intro screen, Work and the end of its list, Beyond, the Wall,
        * Contact), so a screen is never left cut in half. */
       let dist = 0, top = 0, target = 0, current = 0, raf = 0, shown = -1, moving = false;
       const measure = () => {
@@ -134,19 +134,41 @@ export default function Journey({
         }
         return [...out].map((x) => Math.min(dist, x)).sort((x, y) => x - y);
       };
+      /* Where a scroll of `moved` px that stopped at `at` should land, having set off from the screen at `from`:
+       * a deliberate scroll, however small, carries on to the next screen that way (never back to where
+       * it began, or gentle scrolling would get nowhere); running a bit past a screen returns to it. */
+      const heading = (pts: number[], from: number, at: number, moved: number) => {
+        const d = moved < 0 ? -1 : 1;
+        if (Math.abs(moved) < 24) return from; // a touch of the trackpad, not a scroll
+        const way = d > 0 ? pts : [...pts].reverse();
+        const next = way.findIndex((x) => (x - at) * d > 2);
+        if (next < 1) return way[way.length - 1]; // at (or past) the very end
+        const last = way[next - 1], over = Math.abs(at - last) / Math.abs(way[next] - last);
+        const crossed = (last - from) * d > 2;
+        return crossed && over < 0.25 ? last : way[next];
+      };
       let idle = 0, held = false;
+      let rest: number | null = null; // the screen it last settled on,
+      let restY = 0; // and the page's scroll there (the page has a short lead-in above the strip)
+      let scrolled = false; // moved by wheel or keys since then (not by a resize, a link or the scrollbar)
       const settle = () => {
         idle = 0;
         // not while a button is held on the scrollbar, a note is being placed, or something is open over the page
         if (held || html.dataset.placing !== undefined || html.dataset.overlay !== undefined || html.dataset.workRoom !== undefined) return;
         const at = Math.min(dist, Math.max(0, scrollY - top));
-        const near = points().reduce((best, x) => (Math.abs(x - at) < Math.abs(best - at) ? x : best), 0);
-        if (Math.abs(near - at) > 2) scrollTo({ top: top + near, behavior: "smooth" });
+        const pts = points();
+        const near = pts.reduce((best, x) => (Math.abs(x - at) < Math.abs(best - at) ? x : best), 0);
+        const to = scrolled && rest !== null ? heading(pts, rest, at, scrollY - restY) : near;
+        if (Math.abs(to - at) <= 2) { rest = to; restY = scrollY; scrolled = false; return; }
+        scrollTo({ top: top + to, behavior: "smooth" });
       };
+      const onIntent = () => { scrolled = true; };
       const onDown = () => { held = true; };
       const onUp = () => { held = false; clearTimeout(idle); idle = window.setTimeout(settle, 160); };
       addEventListener("pointerdown", onDown, { passive: true });
       addEventListener("pointerup", onUp, { passive: true });
+      addEventListener("wheel", onIntent, { passive: true });
+      addEventListener("keydown", onIntent);
       const onScroll = () => {
         target = Math.min(dist, Math.max(0, scrollY - top));
         kick();
@@ -161,6 +183,7 @@ export default function Journey({
 
       const ro = new ResizeObserver(() => {
         measure();
+        rest = null; // the screens moved: settle on the nearest, then carry on from there
         onScroll();
       });
       ro.observe(tr);
@@ -189,6 +212,8 @@ export default function Journey({
         removeEventListener("wheel", onWheel);
         removeEventListener("pointerdown", onDown);
         removeEventListener("pointerup", onUp);
+        removeEventListener("wheel", onIntent);
+        removeEventListener("keydown", onIntent);
         clearTimeout(idle);
         html.style.overscrollBehaviorX = prevOver;
         delete html.dataset.paging;
