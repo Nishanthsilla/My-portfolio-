@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
+import { Fragment, useEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import { fineSoundtrack, notifySound, primeNotify, type Notify } from "@/lib/sound/notify";
 import { paper } from "./ink";
 import { drawScene, DUR, type Face } from "./scene";
@@ -22,28 +22,56 @@ type V = CSSProperties & Record<`--${string}`, string | number>;
 
 /* ---------- lip sync: his mouth follows the voice in the soundtrack ---------- */
 /**
- * Lip sync, drawn: for every 1/12 s while he talks, which mouth drawing shows (picked from the
- * voice in /audio/sfx/fine-bgm.mp3 — how loud, and whether it's an "oo"/"o" or an "ee" sound).
- * 0 closed · 1 slightly open · 2 open · 3 wide · 4 round "O" · 5 "ee" · -1 not talking.
+ * Lip sync, from the words: every sound in /audio/sfx/fine-bgm.mp3 was timed against what he says,
+ * and each gets its mouth drawing — [second it starts, drawing]:
+ * 0 lips shut (m, b) · 1 a little open (i, n, k) · 2 open (e, uh) · 3 wide (a, ah) · 4 round (o, w) ·
+ * 5 teeth (s, t, ee) · 6 teeth on lip (f, v) · 7 tongue (th, l).
  */
-const MOUTH_FPS = 12;
-const VIS: number[] = [-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, 1, 0, 2, 3, 3, 2, 1, 1, 0, 0, 0, -1, -1, -1, 0, 2, 4, 4, 0, 5, 3, 2, 1, 5, 3, 3, 3, 2, 2, 2, 3, 3, 2, 1, 1, 4, 4, 1, 1, 0, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, 0, 0, 0, 2, 1, 0, 2, 2, 0, 0, 0, -1, -1, -1, -1, 2, 3, 4, 2, 2, 2, 2, 2, 3, 4, 0, 1, 1, 0, -1, -1];
-/** when he speaks: "This is fine." · "I'm okay with the events that are unfolding currently." · the last line */
-const SPEAK: [number, number][] = [[4.4, 4.95], [5.5, 7.5], [10.0, 10.8], [11.2, 12.25]];
+const TALK: { from: number; to: number; words: [number, string][]; mouth: [number, number][] }[] = [
+  {
+    from: 4.12, to: 5.02,
+    words: [[4.12, "This"], [4.3, "is"], [4.47, "fine."]],
+    mouth: [[4.12, 7], [4.16, 1], [4.24, 5], [4.3, 1], [4.38, 5], [4.47, 6], [4.55, 3], [4.76, 2], [4.84, 5], [4.91, 1]],
+  },
+  {
+    from: 5.59, to: 8.14,
+    words: [[5.59, "I'm"], [5.75, "okay"], [6.13, "with"], [6.27, "the"], [6.37, "events"], [6.78, "that"], [6.92, "are"], [7.02, "unfolding"], [7.58, "currently."]],
+    mouth: [
+      [5.59, 3], [5.65, 5], [5.69, 0], [5.75, 4], [5.86, 1], [6.0, 2], [6.07, 5], [6.13, 4], [6.18, 1], [6.24, 7], [6.32, 2], [6.39, 5],
+      [6.46, 6], [6.52, 2], [6.62, 1], [6.68, 5], [6.78, 7], [6.82, 3], [6.88, 5], [6.92, 3], [6.98, 1], [7.02, 2], [7.08, 1], [7.14, 6],
+      [7.24, 4], [7.36, 7], [7.42, 5], [7.46, 1], [7.58, 5], [7.64, 2], [7.78, 1], [7.86, 5], [7.93, 7], [7.98, 5],
+    ],
+  },
+  {
+    from: 10.06, to: 10.7,
+    words: [[10.06, "That's"], [10.29, "okay."]],
+    mouth: [[10.06, 7], [10.1, 3], [10.18, 5], [10.29, 4], [10.4, 1], [10.49, 2], [10.58, 5]],
+  },
+  {
+    from: 11.27, to: 12.42,
+    words: [[11.27, "Things"], [11.51, "are"], [11.58, "going"], [11.72, "to"], [11.81, "be"], [11.98, "okay."]],
+    mouth: [[11.27, 7], [11.31, 5], [11.4, 1], [11.46, 5], [11.51, 3], [11.58, 1], [11.63, 4], [11.68, 1], [11.72, 5], [11.75, 4], [11.81, 0], [11.86, 5], [11.98, 4], [12.08, 1], [12.21, 2], [12.31, 5]],
+  },
+];
+/** drawings a second: 12 like the rest of the film, 24 while he talks so no sound is skipped */
+const FPS = 12, TALK_FPS = 24;
+/** the mouth leads the sound by a hair, as animators draw it (and it covers the frame it takes to show) */
+const LEAD = 0.03;
 /** which mouth / eyes show when (seconds) */
 const FACE: Record<string, [number, number][]> = {
-  mSmile: [[0, 3], [8, 10]],
-  mFlat: [[3, 4.4], [7.5, 8]],
-  mWavy: [[4.95, 5.5]],
-  mGrin: [[10.8, 11.2]],
-  eHalf: [[3, 4.4], [7.5, 8]],
-  eShut: [[8, 9]],
+  mSmile: [[0, 3], [8.5, 10.06], [12.42, 13]],
+  mFlat: [[3, 4.4], [8.14, 8.5]],
+  mWavy: [[5.02, 5.55]],
+  mGrin: [[10.75, 11.24]],
+  eHalf: [[3, 4.1], [8.14, 8.5]],
+  eShut: [[8.5, 9.35]],
 };
 const during = (w: [number, number][], t: number) => w.some(([a, b]) => t >= a && t < b);
 /** his face at time t: the voice picks the mouth while he talks */
 function faceAt(t: number): Face {
   const eyes = during(FACE.eShut, t) ? "shut" : during(FACE.eHalf, t) ? "half" : "open";
-  if (during(SPEAK, t)) return { eyes, mouth: Math.max(0, VIS[Math.floor(t * MOUTH_FPS)] ?? 0) };
+  const said = TALK.find((l) => t + LEAD >= l.from && t < l.to);
+  if (said) return { eyes, mouth: said.mouth.findLast(([at]) => at <= t + LEAD)![1] };
   return { eyes, mouth: during(FACE.mGrin, t) ? -4 : during(FACE.mWavy, t) ? -3 : during(FACE.mFlat, t) ? -2 : during(FACE.mSmile, t) ? -1 : 0 };
 }
 const pct = (s: number) => ((s / DUR) * 100).toFixed(2);
@@ -59,14 +87,8 @@ function onOff(name: string, wins: [number, number][]) {
 }
 const anim = (n: string): CSSProperties => ({ animationName: `fine-${n}` });
 
-/** subtitles for the dialogue (seconds on the cartoon's clock) */
-const SUBS: [number, number, string][] = [
-  [4.3, 5.2, "This is fine."],
-  [5.45, 7.65, "I'm okay with the events that are unfolding currently."],
-  [9.95, 10.9, "That's okay."],
-  [11.25, 12.35, "Things are going to be okay."],
-];
-const SUB_CSS = SUBS.map(([a, b], i) => onOff(`sub${i}`, [[a, b]])).join("");
+/** subtitles: each word shows up as he says it, and the line stays a moment after */
+const SUB_CSS = TALK.map((l, i) => l.words.map(([at], j) => onOff(`sub${i}-${j}`, [[at, Math.min(l.to + 0.25, DUR - 0.05)]])).join("")).join("");
 
 /** a card cut by hand: no side is quite straight */
 const cut = (w: number, h: number) =>
@@ -199,7 +221,8 @@ export default function DesignerChaosFooterAnimation({ className = "" }: { class
     };
     const tick = () => {
       raf = requestAnimationFrame(tick);
-      const n = Math.floor(performance.now() / (1000 / MOUTH_FPS));
+      const t = playhead() ?? DUR, fps = TALK.some((l) => t > l.from - 0.1 && t < l.to + 0.1) ? TALK_FPS : FPS;
+      const n = Math.floor((performance.now() * fps) / 1000);
       if (n === last || html.dataset.paging !== undefined) return;
       last = n;
       paint();
@@ -268,10 +291,10 @@ export default function DesignerChaosFooterAnimation({ className = "" }: { class
         {/* 05 */}
         <Card x={800} y={10} mx={700} my={-104} t={6} d={1} w={232} title="Can we add AI to this?" lines={["It'll be more innovative. ✨"]} icon={Sparkle} />
         {/* 06 */}
-        <Sticky x={452} y={18} mx={498} my={-96} r={-6} t={7} d={1} lines={["Add", "10 more", "screens?"]} w={104} />
+        <Sticky x={306} y={18} mx={498} my={-96} r={-6} t={7} d={1} lines={["Add", "10 more", "screens?"]} w={104} />
         <Sticky x={820} y={10} mx={800} my={-110} r={7} t={7.15} d={0.85} lines={["Can you", "make it", "pop?"]} w={104} />
         {/* 07 */}
-        <Sticky x={400} y={20} mx={488} my={-114} r={-7} t={8} d={1} lines={["The CEO has", "a small", "suggestion."]} w={124} />
+        <Sticky x={300} y={20} mx={488} my={-114} r={-7} t={8} d={1} lines={["The CEO has", "a small", "suggestion."]} w={124} />
         <Sticky x={820} y={8} mx={650} my={-120} r={4} t={8.12} d={0.88} lines={["Let's discuss", "in another", "meeting."]} w={124} />
         <Sticky x={1000} y={30} mx={810} my={-104} r={8} t={8.24} d={0.76} lines={["Actually, can", "we go back", "to v1? 😅"]} w={124} />
         {/* the client calls (06–07): a ringing card */}
@@ -294,9 +317,13 @@ export default function DesignerChaosFooterAnimation({ className = "" }: { class
       </svg>
       {/* subtitles: small pixel type, only while he speaks */}
       <div className={f.subs} aria-hidden="true">
-        {SUBS.map(([, , text], i) => (
-          <p key={i} className={`${f.tl} ${f.sub}`} style={anim(`sub${i}`)}>
-            {text}
+        {TALK.map((l, i) => (
+          <p key={i} className={f.sub}>
+            {l.words.map(([, word], j) => (
+              <Fragment key={j}>
+                <span className={`${f.tl} ${f.word}`} style={anim(`sub${i}-${j}`)}>{word}</span>{" "}
+              </Fragment>
+            ))}
           </p>
         ))}
       </div>

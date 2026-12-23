@@ -21,9 +21,9 @@ type Cam = { z: number; x: number; y: number };
 /** z = how close, x/y = the point that sits in the middle of the frame's lower part */
 export function camera(t: number): Cam {
   const cut = (z: number, x: number, y: number, from: number, push = 0.012): Cam => ({ z: z * (1 + push * (t - from)), x, y });
-  if (t < 4.35) return cut(0.94, 720, 256, 0, 0.008);
-  if (t < 7) return cut(1.52, 742, 160, 4.35); // close, while he says he's fine
-  if (t < 9.9) return cut(0.94, 720, 256, 7, 0.01);
+  if (t < 4.05) return cut(0.94, 720, 256, 0, 0.008);
+  if (t < 8.2) return cut(1.52, 742, 160, 4.05); // close, while he says he's fine
+  if (t < 9.9) return cut(0.94, 720, 256, 8.2, 0.01);
   if (t < 11.1) return cut(1.72, 742, 143, 9.9, 0.02); // very close
   return cut(0.98, 720, 254, 11.1, 0.006);
 }
@@ -283,13 +283,19 @@ function glasses(pen: Pen, dark: boolean) {
   shape(pen, oval(697, 62, 19, 19.5, 14), { fill: f, w: 4.2, seed: 192, wob: 0.5 });
   if (dark) for (const [x, y] of [[686, 54], [719, 48]]) { stroke(pen, [[x, y + 7], [x + 9, y - 3]], 3, x, 0.3, "#fffdf4"); stroke(pen, [[x + 7, y + 8], [x + 13, y + 1]], 2, x + 1, 0.3, "#fffdf4"); }
 }
-/** 0 closed · 1 a little open · 2 open · 3 wide · 4 round · 5 "ee" · −1 a smile · −2 flat · −3 a nervous wobble · −4 a big grin */
+/** 0 closed · 1 a little open · 2 open · 3 wide · 4 round · 5 teeth · 6 teeth on lip · 7 tongue · −1 a smile · −2 flat · −3 a nervous wobble · −4 a big grin */
 function mouth(pen: Pen, m: number) {
   const s = 200;
   if (m === -1) { stroke(pen, [[704, 90], [712, 99], [734, 104], [756, 95]], 3, s); stroke(pen, [[700, 87], [705, 88], [708, 84]], 2.2, s + 1); return; }
   if (m === -2 || m === 0) { stroke(pen, [[710, 98], [732, 101], [754, 95]], 3, s); return; }
   if (m === -3) { stroke(pen, [[706, 98], [714, 94], [721, 101], [729, 96], [737, 102], [745, 96], [754, 97]], 3, s, 0.9); return; }
-  const wide = m === -4, h = [0, 9, 17, 24, 17, 9][wide ? 5 : m] + (wide ? 6 : 0), a = m === 4 ? 720 : 706, b = m === 4 ? 744 : 755;
+  if (m === 6) { // f, v: the top teeth rest on the lower lip
+    stroke(pen, [[704, 91], [730, 97], [756, 92]], 2.8, s);
+    shape(pen, [[711, 94], [730, 98], [750, 94], [747, 100], [730, 104], [714, 100]], { fill: "#fffdf4", w: 1.8, seed: s + 1, wob: 0.4 });
+    stroke(pen, [[708, 101], [730, 108], [751, 100]], 3, s + 2);
+    return;
+  }
+  const wide = m === -4, h = [0, 8, 16, 24, 17, 9, 0, 13][wide ? 5 : m] + (wide ? 6 : 0), a = m === 4 ? 720 : 706, b = m === 4 ? 744 : 755;
   const top: P[] = m === 4 ? [[a, 98], [732, 95], [b, 97]] : [[a, 91], [730, 98], [b, 93]];
   const line: P[] = [...top, [b - 5, 97 + h * 0.62], [mix(a, b, 0.5), 99 + h], [a + 5, 95 + h * 0.66]];
   // the jaw drops with it
@@ -297,12 +303,13 @@ function mouth(pen: Pen, m: number) {
   shape(pen, line, { fill: "#4a1712", w: 2.8, seed: s + 3, wob: 0.5 });
   if (m === 5 || wide) { shape(pen, [[a + 4, 94], [730, 100], [b - 4, 95], [b - 7, 95 + h * 0.55], [730, 100 + h * 0.72], [a + 7, 95 + h * 0.6]], { fill: "#fffdf4", w: 1.8, seed: s + 4 }); for (const x of [718, 729, 740]) stroke(pen, [[x, 98], [x, 98 + h * 0.62]], 1.4, x, 0.2); }
   else if (m !== 4) shape(pen, [[a + 5, 94], [730, 100], [b - 5, 95], [b - 8, 99], [730, 105], [a + 9, 99]], { fill: "#fffdf4", w: 1.2, seed: s + 4 });
+  if (m === 7) shape(pen, [[718, 108], [722, 100], [732, 98], [742, 100], [746, 107], [732, 111]], { fill: "#d8705e", w: 1.6, seed: s + 5, wob: 0.3 }); // th, l: the tongue comes up
   if (h > 15) shape(pen, oval(732, 96 + h * 0.86, 11, 5, 9), { fill: "#d8705e", w: 0, seed: s + 5 });
 }
 /** what's left: a very relaxed skull, glasses still on */
 function skull(pen: Pen, d: Dog) {
   shape(pen, [[650, 116], [642, 92], [640, 64], [652, 42], [676, 34], [702, 40], [716, 56], [738, 66], [764, 68], [772, 78], [764, 88], [722, 92], [704, 104], [690, 116]], { fill: C.bone, w: 3.6, seed: 210 });
-  const h = d.face.mouth > 0 ? [0, 4, 9, 13, 10, 5][d.face.mouth] : 0;
+  const h = d.face.mouth > 0 ? [0, 5, 11, 15, 11, 6, 3, 7][d.face.mouth] : 0;
   shape(pen, [[704, 98], [722, 94 + h * 0.4], [764, 91 + h], [766, 98 + h], [738, 108 + h], [708, 110 + h * 0.4]], { fill: C.bone, w: 3.2, seed: 211 });
   for (let i = 0; i < 7; i++) stroke(pen, [[724 + i * 6.2, 87 + (i % 2)], [724 + i * 6.2, 96 + h * 0.4]], 1.8, 212 + i, 0.3);
   stroke(pen, [[718, 92], [742, 92], [766, 89]], 2.2, 220);
@@ -367,7 +374,7 @@ function ablaze(pen: Pen, a: number, k: number, front: boolean) {
 /** the puff of smoke he goes up in */
 function puff(pen: Pen, p: number, k: number) {
   if (p <= 0 || p >= 1) return;
-  pen.ctx.globalAlpha = 1 - ramp(p, 0.55, 1);
+  pen.ctx.globalAlpha = 1 - ramp(p, 0.42, 1);
   const g = 0.5 + 0.9 * ramp(p, 0, 0.35);
   [[650, 70, 48], [712, 62, 52], [676, 122, 60], [746, 110, 42], [620, 132, 40], [700, 28, 36]].forEach(([x, y, r], i) => {
     const e = r * g, n = 9;
@@ -408,7 +415,7 @@ export function drawScene(pen: Omit<Pen, "ink">, v: View, t: number, face: Face,
   else flames(ink, edge0, edge1, 226, (x) => ramp(t, 1.2, 4.2) * (14 + 62 * far(x)) + ramp(t, 5, 8.4) * (34 + 62 * far(x)) + ramp(t, 8.4, 11) * (52 + 30 * far(x)), 58, 301, k, 9);
   smoke(ink, s, s.y + (ramp(t, 2.4, 6) * 0.17 + ramp(t, 7, 11.4) * 0.09) * Math.min(s.h, 260), live, k);
   desk(ink, t, sipAt(t) <= 0.02);
-  const bones = t > 11.62;
+  const bones = t > 11.54;
   if (!bones) ablaze(ink, ramp(t, 10.5, 11.2), k, false);
   dog(ink, {
     t: live, face, sip: sipAt(t), shades: t > 9.9, soot: ramp(t, 10.9, 11.4), bones, sweat: t > 4.95 && t < 5.5 || (t > 8 && t < 9.3),
@@ -416,7 +423,7 @@ export function drawScene(pen: Omit<Pen, "ink">, v: View, t: number, face: Face,
     bob: Math.round(Math.sin(live * 2.4) * 2) * 0.5,
   });
   if (!bones) ablaze(ink, ramp(t, 10.55, 11.25), k, true);
-  puff(ink, (t - 11.35) / 1.15, k);
+  puff(ink, (t - 11.28) / 0.74, k);
   papers(ink, live);
   flames(ink, edge0, edge1, 268, (x) => far(x) * (ramp(t, 3, 7) * 100 + ramp(t, 7.2, 11.2) * 95) + ramp(t, 8, 11.2) * 44, 104, 401, k, 14, 3.1);
   // the light goes orange as it burns
@@ -427,4 +434,4 @@ export function drawScene(pen: Omit<Pen, "ink">, v: View, t: number, face: Face,
   ctx.restore();
 }
 /** he picks the coffee up for a calm sip in the thick of it */
-export const sipAt = (t: number) => ramp(t, 7.9, 8.3) * (1 - ramp(t, 9.2, 9.6));
+export const sipAt = (t: number) => ramp(t, 8.3, 8.7) * (1 - ramp(t, 9.4, 9.8));

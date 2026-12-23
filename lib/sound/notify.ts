@@ -388,13 +388,15 @@ export function fineSoundtrack(at: () => number | null): { stop: () => void } {
     const off = at();
     if (off === null || off >= bgmBuf.duration - 0.1) return;
     started = true;
-    const t0 = c.currentTime + 0.02;
+    // start where the picture will be when this is heard (headphones can add a fifth of a second)
+    const wait = 0.02, t0 = c.currentTime + wait;
+    const from = off + wait + Math.min(0.4, c.outputLatency || c.baseLatency || 0);
     const src = c.createBufferSource();
     src.buffer = bgmBuf;
     src.connect(out);
-    src.start(t0, Math.max(0, off));
+    src.start(t0, from);
     nodes.push(src);
-    nodes.push(...burnSound(c, out, t0 - off, off));
+    nodes.push(...burnSound(c, out, t0 - from, from));
   };
   const onState = () => tryStart();
   c.addEventListener("statechange", onState);
